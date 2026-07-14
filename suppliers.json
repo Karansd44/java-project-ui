@@ -1,0 +1,7 @@
+[
+    { "id": "intel", "name": "Intel Corp", "components": ["comp-cpu", "comp-wifi"], "score": 98, "leadTimeDays": 5 },
+    { "id": "samsung", "name": "Samsung Electronics", "components": ["comp-ram", "comp-ssd"], "score": 96, "leadTimeDays": 4 },
+    { "id": "lg-display", "name": "LG Display Co", "components": ["comp-display"], "score": 94, "leadTimeDays": 7 },
+    { "id": "keytronic", "name": "KeyTronic Corp", "components": ["comp-keyboard"], "score": 90, "leadTimeDays": 6 },
+    { "id": "simplo", "name": "Simplo Technology", "components": ["comp-battery-cells"], "score": 92, "leadTimeDays": 5 }
+]

@@ -1,0 +1,16 @@
+{
+    "raw-aluminum": 1200,
+    "raw-copper": 800,
+    "raw-plastic": 1500,
+    "comp-cpu": 450,
+    "comp-ram": 600,
+    "comp-ssd": 15,
+    "comp-display": 120,
+    "comp-keyboard": 220,
+    "comp-battery-cells": 50,
+    "comp-wifi": 300,
+    "comp-chassis": 80,
+    "comp-heatsink": 140,
+    "comp-housing": 190,
+    "prod-laptop": 42
+}

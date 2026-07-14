@@ -1,0 +1,13 @@
+[
+    { "id": "comp-cpu", "name": "Intel Core i7 CPU", "type": "purchased", "category": "Silicon", "minStock": 200, "unitCost": 220 },
+    { "id": "comp-ram", "name": "16GB LPDDR5 RAM", "type": "purchased", "category": "Silicon", "minStock": 300, "unitCost": 45 },
+    { "id": "comp-ssd", "name": "512GB NVMe SSD", "type": "purchased", "category": "Silicon", "minStock": 300, "unitCost": 65 },
+    { "id": "comp-display", "name": "15.6\" IPS Panel", "type": "purchased", "category": "Display", "minStock": 150, "unitCost": 110 },
+    { "id": "comp-keyboard", "name": "US Backlit Keyboard", "type": "purchased", "category": "Peripherals", "minStock": 200, "unitCost": 25 },
+    { "id": "comp-battery-cells", "name": "Battery cells (60Wh)", "type": "purchased", "category": "Power", "minStock": 500, "unitCost": 35 },
+    { "id": "comp-wifi", "name": "Intel Wi-Fi 6 AX201", "type": "purchased", "category": "Silicon", "minStock": 250, "unitCost": 15 },
+    { "id": "comp-chassis", "name": "Metal Chassis", "type": "manufactured", "category": "Mechanical", "minStock": 100, "unitCost": 75 },
+    { "id": "comp-heatsink", "name": "Copper Heat Sink", "type": "manufactured", "category": "Thermal", "minStock": 150, "unitCost": 25 },
+    { "id": "comp-housing", "name": "Battery Polycarbonate Housing", "type": "manufactured", "category": "Mechanical", "minStock": 200, "unitCost": 25 },
+    { "id": "prod-laptop", "name": "Finished Enterprise Laptop", "type": "finished", "category": "System", "minStock": 50, "unitCost": 640 }
+]

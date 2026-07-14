@@ -1,0 +1,5 @@
+[
+    { "time": "2026-07-14T22:49:00.000Z", "title": "ActiveMQ", "text": "Topic consumer 'TechnicalEstimatorConsumer' listening on 'RFQ Queue'", "type": "info" },
+    { "time": "2026-07-14T23:19:00.000Z", "title": "Redis Cache", "text": "Cached inventory stocks map loaded. Size: 11 keys", "type": "success" },
+    { "time": "2026-07-14T23:49:00.000Z", "title": "System Initialised", "text": "EMMS ERP Suite fully synced with JSON local tables.", "type": "info" }
+]

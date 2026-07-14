@@ -1,0 +1,22 @@
+[
+    {
+        "id": "RFQ-2026-001",
+        "customerName": "ABC Tech Corp",
+        "specs": { "cpu": "Intel Core i7", "ram": "16GB", "ssd": "512GB", "display": "15.6\" IPS", "keyboard": "Backlit US", "battery": "60Wh", "wifi": "Wi-Fi 6", "chassisColor": "Titanium Gray" },
+        "qty": 100,
+        "specDocName": "specs_rev1.pdf",
+        "status": "Quoted",
+        "feasibility": { "feasible": true, "mfgCost": 125, "procurementCost": 515, "deliveryTimeDays": 14, "notes": "Fully feasible using existing CNC and supplier lines." },
+        "quote": { "unitPrice": 799, "totalCost": 79900, "expiryDate": "2026-08-14" },
+        "created": "2026-07-14T10:15:00Z"
+    },
+    {
+        "id": "RFQ-2026-002",
+        "customerName": "Delta Logistics",
+        "specs": { "cpu": "Intel Core i5", "ram": "8GB", "ssd": "256GB", "display": "15.6\" IPS", "keyboard": "Standard US", "battery": "60Wh", "wifi": "Wi-Fi 6", "chassisColor": "Platinium Silver" },
+        "qty": 250,
+        "specDocName": "delta_spec_v3.zip",
+        "status": "Pending Review",
+        "created": "2026-07-14T22:30:00Z"
+    }
+]

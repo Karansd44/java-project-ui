@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMMS - Enterprise Manufacturing Management System</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js via CDN for Dashboard analytics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="app-container" id="appContainer">
+        
+        <!-- ================= SIDEBAR ================= -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon">M</div>
+                <div class="logo-text">EMMS Portal</div>
+            </div>
+            
+            <div class="role-selector-container">
+                <label class="role-selector-label">SELECT ACCESS ROLE</label>
+                <select class="role-select" id="roleSelector" onchange="switchRole(this.value)">
+                    <option value="admin">System Administrator</option>
+                    <option value="customer">B2B Customer</option>
+                    <option value="estimator">Technical Estimator</option>
+                    <option value="procurement">Procurement Manager</option>
+                    <option value="supplier">External Supplier</option>
+                    <option value="manufacturing">Manufacturing Operations</option>
+                    <option value="quality">Quality & Logistics</option>
+                </select>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <!-- Navigation list will be populated dynamically based on active role -->
+                <div class="nav-group-title" id="navGroupTitle">DASHBOARDS</div>
+                <ul class="nav-list" id="sidebarNavList">
+                    <!-- Nav items rendered by JS -->
+                </ul>
+            </nav>
+            
+            <!-- Infrastructure Panel (Redis / ActiveMQ representation) -->
+            <div class="infra-monitor">
+                <div class="infra-title">
+                    <span>ActiveMQ & Redis</span>
+                    <span class="infra-pulse"></span>
+                </div>
+                <div class="infra-item">
+                    <span>Redis Hits:</span>
+                    <span class="infra-value" id="redisHitRate">98.2%</span>
+                </div>
+                <div class="infra-item">
+                    <span>ActiveMQ Load:</span>
+                    <span class="infra-value" id="activeMQLoad">0 msg</span>
+                </div>
+                <div class="infra-item">
+                    <span>JSON DB Sync:</span>
+                    <span class="infra-value" style="color: var(--color-emerald)">ONLINE</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ================= MAIN CONTENT WRAPPER ================= -->
+        <div class="main-wrapper">
+            
+            <!-- ================= HEADER ================= -->
+            <header class="header">
+                <div class="header-left">
+                    <button class="sidebar-toggle" onclick="toggleSidebar()">
+                        <i data-lucide="menu"></i>
+                    </button>
+                    <div class="page-title" id="pageHeaderTitle">Enterprise Dashboard</div>
+                </div>
+                
+                <div class="header-right">
+                    <!-- Simulation Controller -->
+                    <div class="sim-controls">
+                        <button class="btn-sim" id="btnRunSim" onclick="toggleAutoSimulation()">
+                            <i data-lucide="play" id="simIcon"></i>
+                            <span id="simText">Auto Demo Workflow</span>
+                        </button>
+                        <button class="btn btn-secondary btn-xs" onclick="resetDatabase()" title="Reset Database to default mock state">
+                            <i data-lucide="refresh-cw"></i> Reset
+                        </button>
+                    </div>
+                    
+                    <!-- Role Indicator -->
+                    <div class="role-badge">
+                        <div class="role-badge-dot" id="roleBadgeDot"></div>
+                        <div class="role-badge-text" id="roleBadgeName">System Administrator</div>
+                    </div>
+                    
+                    <!-- Notification Bell -->
+                    <div class="notify-bell-container" onclick="openNotificationsModal()">
+                        <i data-lucide="bell" class="notify-bell"></i>
+                        <span class="notify-badge" id="notificationBadge">3</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- ================= DYNAMIC WORKSPACE ================= -->
+            <main class="main-content">
+                
+                <!-- ================= 1. SYSTEM ADMINISTRATOR SCREEN ================= -->
+                <div class="role-panel active-panel" id="panel-admin">
+                    <div class="kpi-grid">
+                        <div class="kpi-card blue">
+                            <div class="kpi-details">
+                                <h3>Total RFQs</h3>
+                                <div class="kpi-value" id="adminKpiRfqs">0</div>
+                                <div class="kpi-subtext"><span class="trend-up"><i data-lucide="arrow-up-right"></i> +12%</span> vs last month</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="file-text"></i></div>
+                        </div>
+                        <div class="kpi-card emerald">
+                            <div class="kpi-details">
+                                <h3>Revenue</h3>
+                                <div class="kpi-value" id="adminKpiRevenue">$0</div>
+                                <div class="kpi-subtext"><span class="trend-up"><i data-lucide="arrow-up-right"></i> +8.4%</span> in transit</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="dollar-sign"></i></div>
+                        </div>
+                        <div class="kpi-card amber">
+                            <div class="kpi-details">
+                                <h3>Active Orders</h3>
+                                <div class="kpi-value" id="adminKpiOrders">0</div>
+                                <div class="kpi-subtext"><span id="adminPendingActions">0 pending</span> QA review</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="activity"></i></div>
+                        </div>
+                        <div class="kpi-card indigo">
+                            <div class="kpi-details">
+                                <h3>Inventory Value</h3>
+                                <div class="kpi-value" id="adminKpiInventory">$0</div>
+                                <div class="kpi-subtext"><span id="adminLowStockCount">0 items</span> below min stock</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="database"></i></div>
+                        </div>
+                    </div>
+
+                    <!-- Tabs for SysAdmin views -->
+                    <div class="screen-tabs">
+                        <button class="screen-tab active" onclick="switchAdminTab('sys-overview')">Workflows & Charts</button>
+                        <button class="screen-tab" onclick="switchAdminTab('sys-db')">JSON Database Files</button>
+                        <button class="screen-tab" onclick="switchAdminTab('sys-logs')">System Logs & Audit</button>
+                        <button class="screen-tab" onclick="switchAdminTab('sys-queues')">JMS Queues & Cache</button>
+                    </div>
+
+                    <!-- SysAdmin Tab Contents -->
+                    <div class="tab-content-pane active-pane" id="admin-tab-sys-overview">
+                        <div class="dashboard-grid-2x1">
+                            <div class="panel-card">
+                                <div class="panel-header">
+                                    <div class="panel-title"><i data-lucide="activity"></i> Master Workflow Monitor</div>
+                                    <div class="panel-actions">
+                                        <select class="form-control" style="width: 200px; padding: 4px 8px; font-size: 12px;" id="adminWorkflowSelector" onchange="visualizeOrderWorkflow(this.value)">
+                                            <option value="">Select active order...</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="workflow-svg-container" id="adminWorkflowContainer">
+                                    <!-- Flowchart SVG injected dynamically in JS -->
+                                    <div class="text-secondary" style="margin-top: 150px; text-align: center;">
+                                        <i data-lucide="info" style="font-size: 48px; margin-bottom: 12px; color: var(--text-muted)"></i>
+                                        <p>Select an active RFQ or Order above to view live technical workflow status</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="panel-card">
+                                <div class="panel-header">
+                                    <div class="panel-title"><i data-lucide="bar-chart-2"></i> Inventory Levels</div>
+                                </div>
+                                <div style="position: relative; height: 350px;">
+                                    <canvas id="adminInventoryChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="dashboard-grid-1col">
+                            <div class="panel-card">
+                                <div class="panel-header">
+                                    <div class="panel-title"><i data-lucide="list"></i> Active Sales & Manufacturing Workflows</div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table-custom">
+                                        <thead>
+                                            <tr>
+                                                <th>RFQ / Order ID</th>
+                                                <th>Client</th>
+                                                <th>Quantity</th>
+                                                <th>Components Source</th>
+                                                <th>Workflow Status</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="adminWorkflowTableBody">
+                                            <!-- Data generated dynamically -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content-pane" id="admin-tab-sys-db">
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <div class="panel-title"><i data-lucide="folder"></i> JSON Persistence Storage Explorer</div>
+                            </div>
+                            <div class="json-viewer-container">
+                                <ul class="json-file-list" id="jsonFileList">
+                                    <li class="json-file-item active" onclick="loadJsonFile('users.json')">users.json</li>
+                                    <li class="json-file-item" onclick="loadJsonFile('products.json')">products.json</li>
+                                    <li class="json-file-item" onclick="loadJsonFile('rfqs.json')">rfqs.json</li>
+                                    <li class="json-file-item" onclick="loadJsonFile('purchaseOrders.json')">purchaseOrders.json</li>
+                                    <li class="json-file-item" onclick="loadJsonFile('suppliers.json')">suppliers.json</li>
+                                    <li class="json-file-item" onclick="loadJsonFile('inventory.json')">inventory.json</li>
+                                    <li class="json-file-item" onclick="loadJsonFile('manufacturing.json')">manufacturing.json</li>
+                                    <li class="json-file-item" onclick="loadJsonFile('assembly.json')">assembly.json</li>
+                                    <li class="json-file-item" onclick="loadJsonFile('quality.json')">quality.json</li>
+                                    <li class="json-file-item" onclick="loadJsonFile('invoices.json')">invoices.json</li>
+                                    <li class="json-file-item" onclick="loadJsonFile('shipments.json')">shipments.json</li>
+                                    <li class="json-file-item" onclick="loadJsonFile('notifications.json')">notifications.json</li>
+                                </ul>
+                                <pre class="json-content-area" id="jsonContentArea">{ "status": "No file loaded" }</pre>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content-pane" id="admin-tab-sys-logs">
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <div class="panel-title"><i data-lucide="file-text"></i> System Audit Trail Logs</div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-custom">
+                                    <thead>
+                                        <tr>
+                                            <th>Timestamp</th>
+                                            <th>User / Role</th>
+                                            <th>Action Event</th>
+                                            <th>Details / DB Operations</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="adminAuditTableBody">
+                                        <!-- Populated dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content-pane" id="admin-tab-sys-queues">
+                        <div class="dashboard-grid-2x1">
+                            <div class="panel-card">
+                                <div class="panel-header">
+                                    <div class="panel-title"><i data-lucide="git-merge"></i> ActiveMQ JMS Message Queues</div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table-custom">
+                                        <thead>
+                                            <tr>
+                                                <th>Queue Name</th>
+                                                <th>Buffered Messages</th>
+                                                <th>Active Consumers</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="activeMqQueuesTable">
+                                            <!-- Dynamically updated status -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="panel-card">
+                                <div class="panel-header">
+                                    <div class="panel-title"><i data-lucide="zap"></i> Redis Cached Objects</div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table-custom">
+                                        <thead>
+                                            <tr>
+                                                <th>Cache Key</th>
+                                                <th>Value Type</th>
+                                                <th>TTL (seconds)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="redisKeysTable">
+                                            <!-- Dynamically updated status -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================= 2. B2B CUSTOMER SCREEN ================= -->
+                <div class="role-panel" id="panel-customer">
+                    <div class="kpi-grid">
+                        <div class="kpi-card blue">
+                            <div class="kpi-details">
+                                <h3>My Submitted RFQs</h3>
+                                <div class="kpi-value" id="custKpiRfqs">0</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="file-text"></i></div>
+                        </div>
+                        <div class="kpi-card amber">
+                            <div class="kpi-details">
+                                <h3>Quotations Offered</h3>
+                                <div class="kpi-value" id="custKpiQuotes">0</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="dollar-sign"></i></div>
+                        </div>
+                        <div class="kpi-card emerald">
+                            <div class="kpi-details">
+                                <h3>Orders Placed</h3>
+                                <div class="kpi-value" id="custKpiOrders">0</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="shopping-cart"></i></div>
+                        </div>
+                    </div>
+
+                    <div class="screen-tabs">
+                        <button class="screen-tab active" onclick="switchCustomerTab('cust-rfq-submit')">Submit RFQ</button>
+                        <button class="screen-tab" onclick="switchCustomerTab('cust-rfq-list')">Quotations & Approvals</button>
+                        <button class="screen-tab" onclick="switchCustomerTab('cust-orders')">Track Active Orders</button>
+                    </div>
+
+                    <div class="tab-content-pane active-pane" id="customer-tab-cust-rfq-submit">
+                        <div class="panel-card" style="max-width: 800px; margin: 0 auto;">
+                            <div class="panel-header">
+                                <div class="panel-title"><i data-lucide="send"></i> Request For Quotation Form</div>
+                            </div>
+                            <form id="customerRfqForm" onsubmit="submitCustomerRfq(event)">
+                                <div class="form-group">
+                                    <label class="form-label" for="rfqCompanyName">Company / Organisation Name</label>
+                                    <input type="text" id="rfqCompanyName" class="form-control" value="ABC Tech Corp" required>
+                                </div>
+                                
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="rfqQuantity">Laptop Quantity Required</label>
+                                        <input type="number" id="rfqQuantity" class="form-control" min="10" max="1000" value="100" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="rfqCpu">Processor Specification</label>
+                                        <select id="rfqCpu" class="form-control">
+                                            <option value="Intel Core i5">Intel Core i5 (Standard)</option>
+                                            <option value="Intel Core i7" selected>Intel Core i7 (Premium)</option>
+                                            <option value="Intel Core i9">Intel Core i9 (Performance)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="rfqRam">System Memory (RAM)</label>
+                                        <select id="rfqRam" class="form-control">
+                                            <option value="8GB">8GB LPDDR5</option>
+                                            <option value="16GB" selected>16GB LPDDR5</option>
+                                            <option value="32GB">32GB LPDDR5</option>
+                                            <option value="64GB">64GB LPDDR5</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="rfqSsd">Storage Capacity (SSD)</label>
+                                        <select id="rfqSsd" class="form-control">
+                                            <option value="256GB">256GB NVMe PCIe M.2</option>
+                                            <option value="512GB" selected>512GB NVMe PCIe M.2</option>
+                                            <option value="1TB">1TB NVMe PCIe M.2</option>
+                                            <option value="2TB">2TB NVMe PCIe M.2</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label class="form-label" for="rfqChassis">Metal Chassis Finish</label>
+                                        <select id="rfqChassis" class="form-control">
+                                            <option value="Titanium Gray" selected>Titanium Gray Anodized</option>
+                                            <option value="Platinium Silver">Platinum Silver Polished</option>
+                                            <option value="Space Black">Space Black Textured</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label" for="rfqSpecDoc">Specs / Blueprint File (.pdf / .zip)</label>
+                                        <input type="file" id="rfqSpecDoc" class="form-control" style="padding-top: 6px;">
+                                    </div>
+                                </div>
+
+                                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px;">
+                                    <button type="submit" class="btn btn-primary"><i data-lucide="send"></i> Submit RFQ to Technical Estimators</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="tab-content-pane" id="customer-tab-cust-rfq-list">
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <div class="panel-title"><i data-lucide="check-square"></i> My Quotes & Quotation Reviews</div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-custom">
+                                    <thead>
+                                        <tr>
+                                            <th>RFQ ID</th>
+                                            <th>Specs Details</th>
+                                            <th>Quantity</th>
+                                            <th>Estimated Feasibility</th>
+                                            <th>Quoted Price (Total)</th>
+                                            <th>Delivery Estimate</th>
+                                            <th>Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="customerQuotesTableBody">
+                                        <!-- Filled by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content-pane" id="customer-tab-cust-orders">
+                        <div class="dashboard-grid-1x2">
+                            <div class="panel-card">
+                                <div class="panel-header">
+                                    <div class="panel-title"><i data-lucide="box"></i> Active Sales Orders</div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table-custom">
+                                        <thead>
+                                            <tr>
+                                                <th>Order ID</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="customerOrdersLeftList">
+                                            <!-- Dynamically populated -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            
+                            <div class="panel-card">
+                                <div class="panel-header">
+                                    <div class="panel-title"><i data-lucide="truck"></i> Production & Delivery Timeline</div>
+                                </div>
+                                <div id="customerActiveWorkflowTracker">
+                                    <div class="text-secondary" style="text-align: center; padding: 40px 0;">
+                                        <i data-lucide="shopping-bag" style="font-size: 36px; color: var(--text-muted); margin-bottom: 8px;"></i>
+                                        <p>Select an active order on the left to track its real-time progress.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================= 3. TECHNICAL ESTIMATOR SCREEN ================= -->
+                <div class="role-panel" id="panel-estimator">
+                    <div class="kpi-grid">
+                        <div class="kpi-card blue">
+                            <div class="kpi-details">
+                                <h3>Pending RFQs</h3>
+                                <div class="kpi-value" id="estimKpiPending">0</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="clock"></i></div>
+                        </div>
+                        <div class="kpi-card emerald">
+                            <div class="kpi-details">
+                                <h3>Completed Estimations</h3>
+                                <div class="kpi-value" id="estimKpiDone">0</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="check-circle"></i></div>
+                        </div>
+                        <div class="kpi-card amber">
+                            <div class="kpi-details">
+                                <h3>Average Unit Margin</h3>
+                                <div class="kpi-value">$284</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="trending-up"></i></div>
+                        </div>
+                    </div>
+
+                    <div class="screen-tabs">
+                        <button class="screen-tab active" onclick="switchEstimatorTab('est-pending')">Pending RFQs</button>
+                        <button class="screen-tab" onclick="switchEstimatorTab('est-completed')">Completed Quotations</button>
+                    </div>
+
+                    <div class="tab-content-pane active-pane" id="estimator-tab-est-pending">
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <div class="panel-title"><i data-lucide="alert-circle"></i> Outstanding Customer RFQs</div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-custom">
+                                    <thead>
+                                        <tr>
+                                            <th>RFQ ID</th>
+                                            <th>B2B Client</th>
+                                            <th>Specs</th>
+                                            <th>Quantity</th>
+                                            <th>Attached Specs</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="estimatorPendingTableBody">
+                                        <!-- Dynamically generated -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content-pane" id="estimator-tab-est-completed">
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <div class="panel-title"><i data-lucide="thumbs-up"></i> Archival Cost Calculations</div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-custom">
+                                    <thead>
+                                        <tr>
+                                            <th>RFQ ID</th>
+                                            <th>Client</th>
+                                            <th>Total Material Cost</th>
+                                            <th>Client Unit Quote</th>
+                                            <th>Total Margin</th>
+                                            <th>Feasibility Decision</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="estimatorCompletedTableBody">
+                                        <!-- Dynamically generated -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================= 4. PROCUREMENT MANAGER SCREEN ================= -->
+                <div class="role-panel" id="panel-procurement">
+                    <div class="kpi-grid">
+                        <div class="kpi-card blue">
+                            <div class="kpi-details">
+                                <h3>Approved Orders (Awaiting Bids)</h3>
+                                <div class="kpi-value" id="procKpiPendingBuy">0</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="git-pull-request"></i></div>
+                        </div>
+                        <div class="kpi-card emerald">
+                            <div class="kpi-details">
+                                <h3>POs Issued</h3>
+                                <div class="kpi-value" id="procKpiPOs">0</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="shopping-bag"></i></div>
+                        </div>
+                        <div class="kpi-card amber">
+                            <div class="kpi-details">
+                                <h3>Supplier Deliveries Pending</h3>
+                                <div class="kpi-value" id="procKpiDeliveries">0</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="truck"></i></div>
+                        </div>
+                    </div>
+
+                    <div class="screen-tabs">
+                        <button class="screen-tab active" onclick="switchProcurementTab('proc-buy-ops')">Standard Queue</button>
+                        <button class="screen-tab" onclick="switchProcurementTab('proc-workspace')">Interactive Procurement (10 Steps)</button>
+                        <button class="screen-tab" onclick="switchProcurementTab('proc-po-list')">Purchase Orders Sent</button>
+                    </div>
+
+                    <div class="tab-content-pane active-pane" id="procurement-tab-proc-buy-ops">
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <div class="panel-title"><i data-lucide="layers"></i> Component Procurement Operations</div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-custom">
+                                    <thead>
+                                        <tr>
+                                            <th>Order ID</th>
+                                            <th>Purchased Components List</th>
+                                            <th>Quantity</th>
+                                            <th>Required Components Stock Status</th>
+                                            <th>Procurement Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="procurementBuyTableBody">
+                                        <!-- Filled by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content-pane" id="procurement-tab-proc-workspace">
+                        <div style="background-color: var(--bg-card); border: 1px solid var(--border-medium); padding: 16px; border-radius: var(--radius-lg); margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;">
+                            <div>
+                                <h4 style="font-size: 14px; color: var(--text-secondary); margin-bottom: 4px;">Select Demand Order to Procure:</h4>
+                                <select id="procWizardOrderSelector" class="form-control" style="width: 280px;" onchange="loadProcurementWizardOrder(this.value)">
+                                    <option value="DEMO-500">Demo Scenario: Customer (500 Laptops)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <span class="badge badge-purple" style="font-size: 11px; padding: 6px 12px;"><i data-lucide="activity" style="width: 14px; vertical-align: middle; margin-right: 4px;"></i> Interactive Workspace</span>
+                            </div>
+                        </div>
+
+                        <div class="proc-wizard-layout">
+                            <!-- Left Sidebar Steps -->
+                            <ul class="proc-step-list" id="procStepList">
+                                <li class="proc-step-item active" onclick="gotoProcStep(1)"><div class="proc-step-number">1</div><div class="proc-step-name">Analyze Components</div></li>
+                                <li class="proc-step-item" onclick="gotoProcStep(2)"><div class="proc-step-number">2</div><div class="proc-step-name">Check Inventory</div></li>
+                                <li class="proc-step-item" onclick="gotoProcStep(3)"><div class="proc-step-number">3</div><div class="proc-step-name">Find Suppliers</div></li>
+                                <li class="proc-step-item" onclick="gotoProcStep(4)"><div class="proc-step-number">4</div><div class="proc-step-name">Send RFQs</div></li>
+                                <li class="proc-step-item" onclick="gotoProcStep(5)"><div class="proc-step-number">5</div><div class="proc-step-name">Compare Quotations</div></li>
+                                <li class="proc-step-item" onclick="gotoProcStep(6)"><div class="proc-step-number">6</div><div class="proc-step-name">Select Best Supplier</div></li>
+                                <li class="proc-step-item" onclick="gotoProcStep(7)"><div class="proc-step-number">7</div><div class="proc-step-name">Generate PO</div></li>
+                                <li class="proc-step-item" onclick="gotoProcStep(8)"><div class="proc-step-number">8</div><div class="proc-step-name">Track Delivery</div></li>
+                                <li class="proc-step-item" onclick="gotoProcStep(9)"><div class="proc-step-number">9</div><div class="proc-step-name">Receive Goods</div></li>
+                                <li class="proc-step-item" onclick="gotoProcStep(10)"><div class="proc-step-number">10</div><div class="proc-step-name">Evaluate Performance</div></li>
+                            </ul>
+
+                            <!-- Right Details Area -->
+                            <div class="panel-card proc-detail-card" id="procStepWorksheet">
+                                <!-- Generated Dynamically -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content-pane" id="procurement-tab-proc-po-list">
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <div class="panel-title"><i data-lucide="file-invoice"></i> Active Purchase Orders Issued to Suppliers</div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-custom">
+                                    <thead>
+                                        <tr>
+                                            <th>PO ID</th>
+                                            <th>Supplier</th>
+                                            <th>Component</th>
+                                            <th>Quantity</th>
+                                            <th>Total Contract</th>
+                                            <th>Supplier PO Status</th>
+                                            <th>Delivery Status</th>
+                                            <th>Logistics QC Inspection</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="procurementPoTableBody">
+                                        <!-- Filled by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================= 5. EXTERNAL SUPPLIER SCREEN ================= -->
+                <div class="role-panel" id="panel-supplier">
+                    <div style="background-color: var(--bg-card); border: 1px solid var(--border-medium); padding: 16px; border-radius: var(--radius-lg); margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;">
+                        <div>
+                            <h4 style="font-size: 14px; color: var(--text-secondary);">Select Supplier Account Portal:</h4>
+                            <select id="supplierSelector" class="form-control" style="width: 280px; margin-top: 6px;" onchange="switchSupplierPortal(this.value)">
+                                <option value="intel">Intel Corp (CPU & WiFi Chips)</option>
+                                <option value="samsung">Samsung Electronics (RAM & SSD)</option>
+                                <option value="lg-display">LG Display (LCD Panels)</option>
+                                <option value="keytronic">KeyTronic Corp (Keyboards)</option>
+                                <option value="simplo">Simplo Technology (Battery Cells)</option>
+                            </select>
+                        </div>
+                        <div style="text-align: right;">
+                            <div class="badge badge-teal" style="font-size: 12px; padding: 6px 12px;">SUPPLIER STACK: VERIFIED PARTNER</div>
+                        </div>
+                    </div>
+
+                    <div class="kpi-grid">
+                        <div class="kpi-card blue">
+                            <div class="kpi-details">
+                                <h3>Received RFQs / POs</h3>
+                                <div class="kpi-value" id="suppKpiReceived">0</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="inbox"></i></div>
+                        </div>
+                        <div class="kpi-card amber">
+                            <div class="kpi-details">
+                                <h3>Production In Progress</h3>
+                                <div class="kpi-value" id="suppKpiMfg">0</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="package"></i></div>
+                        </div>
+                        <div class="kpi-card emerald">
+                            <div class="kpi-details">
+                                <h3>Shipped Contracts</h3>
+                                <div class="kpi-value" id="suppKpiShipped">0</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="truck"></i></div>
+                        </div>
+                    </div>
+
+                    <div class="screen-tabs">
+                        <button class="screen-tab active" onclick="switchSupplierTab('supp-po-inbox')">Purchase Orders Inbox</button>
+                        <button class="screen-tab" onclick="switchSupplierTab('supp-mfg-logistics')">Supplier Manufacturing & Delivery</button>
+                    </div>
+
+                    <div class="tab-content-pane active-pane" id="supplier-tab-supp-po-inbox">
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <div class="panel-title"><i data-lucide="mail"></i> Received Purchase Orders</div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-custom">
+                                    <thead>
+                                        <tr>
+                                            <th>PO ID</th>
+                                            <th>Order Details</th>
+                                            <th>Quantity</th>
+                                            <th>Contract Value</th>
+                                            <th>Current PO Status</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="supplierPoInboxTableBody">
+                                        <!-- Filled by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content-pane" id="supplier-tab-supp-mfg-logistics">
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <div class="panel-title"><i data-lucide="truck"></i> Manufacturing Tracking & Carrier Shipping</div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-custom">
+                                    <thead>
+                                        <tr>
+                                            <th>PO ID</th>
+                                            <th>Component</th>
+                                            <th>Mfg Progress</th>
+                                            <th>Action Controls</th>
+                                            <th>Tracking Number</th>
+                                            <th>Logistics Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="supplierMfgTableBody">
+                                        <!-- Filled by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================= 6. MANUFACTURING OPERATIONS SCREEN ================= -->
+                <div class="role-panel" id="panel-manufacturing">
+                    <div class="kpi-grid">
+                        <div class="kpi-card blue">
+                            <div class="kpi-details">
+                                <h3>New Production Orders</h3>
+                                <div class="kpi-value" id="mfgKpiNew">0</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="clipboard"></i></div>
+                        </div>
+                        <div class="kpi-card amber">
+                            <div class="kpi-details">
+                                <h3>Active Production Runs</h3>
+                                <div class="kpi-value" id="mfgKpiActive">0</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="play-circle"></i></div>
+                        </div>
+                        <div class="kpi-card emerald">
+                            <div class="kpi-details">
+                                <h3>Avg Machine Utilization</h3>
+                                <div class="kpi-value">91.4%</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="cpu"></i></div>
+                        </div>
+                    </div>
+
+                    <div class="screen-tabs">
+                        <button class="screen-tab active" onclick="switchManufacturingTab('mfg-planning')">Production Planning & Work Orders</button>
+                        <button class="screen-tab" onclick="switchManufacturingTab('mfg-floor')">Operations Process execution</button>
+                    </div>
+
+                    <div class="tab-content-pane active-pane" id="manufacturing-tab-mfg-planning">
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <div class="panel-title"><i data-lucide="layers"></i> Routing & Allocations Planning</div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-custom">
+                                    <thead>
+                                        <tr>
+                                            <th>Order ID</th>
+                                            <th>Internal Component Manufacture</th>
+                                            <th>Required Work Orders</th>
+                                            <th>Resource Allocation State</th>
+                                            <th>Action Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="mfgPlanningTableBody">
+                                        <!-- Populated dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content-pane" id="manufacturing-tab-mfg-floor">
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <div class="panel-title"><i data-lucide="activity"></i> Manufacturing Execution Floor</div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-custom">
+                                    <thead>
+                                        <tr>
+                                            <th>Order ID</th>
+                                            <th>Internal Component</th>
+                                            <th>Allocated Machine/Worker</th>
+                                            <th>Production Progress</th>
+                                            <th>Action Status</th>
+                                            <th>Operations Controls</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="mfgExecutionTableBody">
+                                        <!-- Populated dynamically -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ================= 7. QUALITY & LOGISTICS SCREEN ================= -->
+                <div class="role-panel" id="panel-quality">
+                    <div class="kpi-grid">
+                        <div class="kpi-card blue">
+                            <div class="kpi-details">
+                                <h3>QC Inspections Pending</h3>
+                                <div class="kpi-value" id="qaKpiInspections">0</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="check-square"></i></div>
+                        </div>
+                        <div class="kpi-card amber">
+                            <div class="kpi-details">
+                                <h3>Assembly Queue</h3>
+                                <div class="kpi-value" id="qaKpiAssembly">0</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="cpu"></i></div>
+                        </div>
+                        <div class="kpi-card emerald">
+                            <div class="kpi-details">
+                                <h3>Shipped Invoices</h3>
+                                <div class="kpi-value" id="qaKpiInvoices">0</div>
+                            </div>
+                            <div class="kpi-icon-wrapper"><i data-lucide="file-check"></i></div>
+                        </div>
+                    </div>
+
+                    <div class="screen-tabs">
+                        <button class="screen-tab active" onclick="switchQualityTab('qa-inspections')">Quality Assurance Checks</button>
+                        <button class="screen-tab" onclick="switchQualityTab('qa-assembly')">Assembly Line Tracker</button>
+                        <button class="screen-tab" onclick="switchQualityTab('qa-inventory')">Warehouse & Inventory Stocks</button>
+                        <button class="screen-tab" onclick="switchQualityTab('qa-finance-ship')">Finance Billing & Invoicing</button>
+                    </div>
+
+                    <div class="tab-content-pane active-pane" id="quality-tab-qa-inspections">
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <div class="panel-title"><i data-lucide="shield-check"></i> Inspections (Incoming & Internal Manufactured Parts)</div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-custom">
+                                    <thead>
+                                        <tr>
+                                            <th>Lot / Order ID</th>
+                                            <th>Component Type</th>
+                                            <th>Supplier / Source</th>
+                                            <th>Quantity</th>
+                                            <th>Status</th>
+                                            <th>Perform Inspection Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="qualityInspectionsTableBody">
+                                        <!-- Loaded by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content-pane" id="quality-tab-qa-assembly">
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <div class="panel-title"><i data-lucide="settings"></i> Assemble Finished Laptop Products</div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-custom">
+                                    <thead>
+                                        <tr>
+                                            <th>Order ID</th>
+                                            <th>Status of Manufactured Parts</th>
+                                            <th>Status of Procured Parts</th>
+                                            <th>Assembly Progress</th>
+                                            <th>Operations Controls</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="qualityAssemblyTableBody">
+                                        <!-- Loaded by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content-pane" id="quality-tab-qa-inventory">
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <div class="panel-title"><i data-lucide="package"></i> Raw Materials & Finished Goods Inventory Ledger</div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-custom">
+                                    <thead>
+                                        <tr>
+                                            <th>Part Name</th>
+                                            <th>Component Type</th>
+                                            <th>Sourcing</th>
+                                            <th>Current Stock Quantity</th>
+                                            <th>Committed Quantity</th>
+                                            <th>Status Alert</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="qualityInventoryTableBody">
+                                        <!-- Loaded by JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-content-pane" id="quality-tab-qa-finance-ship">
+                        <div class="dashboard-grid-2x1">
+                            <div class="panel-card">
+                                <div class="panel-header">
+                                    <div class="panel-title"><i data-lucide="dollar-sign"></i> Invoicing and Inbound Billing</div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table-custom">
+                                        <thead>
+                                            <tr>
+                                                <th>Invoice ID</th>
+                                                <th>Order Ref</th>
+                                                <th>Client</th>
+                                                <th>Amount + GST (18%)</th>
+                                                <th>Status</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="qualityFinanceTableBody">
+                                            <!-- Dynamically generated invoices -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="panel-card">
+                                <div class="panel-header">
+                                    <div class="panel-title"><i data-lucide="truck"></i> Logistics Shipping & Dispatch</div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table-custom">
+                                        <thead>
+                                            <tr>
+                                                <th>Shipment ID</th>
+                                                <th>Order Ref</th>
+                                                <th>Address</th>
+                                                <th>Courier Tracking</th>
+                                                <th>Status</th>
+                                                <th>Ship Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="qualityShippingTableBody">
+                                            <!-- Dynamically generated shipments -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- ================= NOTIFICATION MODAL ================= -->
+    <div class="modal-backdrop" id="notificationsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">ActiveMQ Message Notification center</h3>
+                <button class="modal-close" onclick="closeNotificationsModal()">&times;</button>
+            </div>
+            <div class="modal-body" style="max-height: 400px;">
+                <div class="timeline-vertical" id="notificationsList">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="clearAllNotifications()">Clear Log Queue</button>
+                <button class="btn btn-primary" onclick="closeNotificationsModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 1. ESTIMATOR DECISION MODAL ================= -->
+    <div class="modal-backdrop" id="estimatorQuoteModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Perform Feasibility & Pricing Estimate</h3>
+                <button class="modal-close" onclick="closeEstimatorModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="estimatorCalcForm" onsubmit="submitTechnicalFeasibility(event)">
+                    <input type="hidden" id="estModalRfqId">
+                    <div style="background-color: var(--bg-input); border: 1px solid var(--border-medium); padding: 12px; border-radius: var(--radius-md); margin-bottom: 16px;">
+                        <h4 style="font-size: 13px; color: var(--color-blue); margin-bottom: 4px;">RFQ Details:</h4>
+                        <div style="font-size: 12px; color: var(--text-secondary);" id="estModalRfqDetails"></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Technical Feasibility Check</label>
+                        <select class="form-control" id="estModalFeasible" onchange="toggleFeasibilityCostInputs(this.value)">
+                            <option value="yes">Technical Feasible - Standard Manufacturing & Procurement</option>
+                            <option value="no">Unfeasible - Specifications cannot be manufactured internally</option>
+                        </select>
+                    </div>
+
+                    <div id="estFeasibilityInputs">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="estModalMfgCost">Estimated Internal Mfg Cost (per Unit)</label>
+                                <div class="input-group">
+                                    <span class="input-group-addon">$</span>
+                                    <input type="number" id="estModalMfgCost" class="form-control" min="50" max="1000" value="150" required>
+                                </div>
+                                <span class="form-label" style="font-size: 10px; margin-top: 2px;">(Metal Chassis, Heat Sink, Battery Housing)</span>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="estModalProcCost">Estimated Supplier Procurement Cost (per Unit)</label>
+                                <div class="input-group">
+                                    <span class="input-group-addon">$</span>
+                                    <input type="number" id="estModalProcCost" class="form-control" min="100" max="2000" value="450" required>
+                                </div>
+                                <span class="form-label" style="font-size: 10px; margin-top: 2px;">(CPU, RAM, SSD, Display, Battery Cells, etc.)</span>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label" for="estModalUnitQuote">Quoted Unit Price to B2B Customer</label>
+                                <div class="input-group">
+                                    <span class="input-group-addon">$</span>
+                                    <input type="number" id="estModalUnitQuote" class="form-control" min="200" max="5000" value="799" required>
+                                </div>
+                                <span class="form-label" style="font-size: 10px; margin-top: 2px; color: var(--color-emerald)" id="estModalMarginText">Est. Unit Margin: $199 (24.9%)</span>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="estModalTime">Estimated Manufacturing & Shipping SLA (Days)</label>
+                                <input type="number" id="estModalTime" class="form-control" min="3" max="60" value="14" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer" style="padding-bottom: 0; padding-right: 0;">
+                        <button type="button" class="btn btn-secondary" onclick="closeEstimatorModal()">Close</button>
+                        <button type="submit" class="btn btn-primary">Publish Quotation</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 2. PROCUREMENT BID MODAL ================= -->
+    <div class="modal-backdrop" id="procurementBidModal">
+        <div class="modal-content" style="max-width: 750px;">
+            <div class="modal-header">
+                <h3 class="modal-title">Supplier Bids Comparison & PO Issue</h3>
+                <button class="modal-close" onclick="closeProcureModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="procModalOrderId">
+                <div style="background-color: var(--bg-input); border: 1px solid var(--border-medium); padding: 12px; border-radius: var(--radius-md); margin-bottom: 16px;">
+                    <h4 style="font-size: 13px; color: var(--color-blue); margin-bottom: 4px;">Procurement Requirements:</h4>
+                    <p style="font-size: 12px; color: var(--text-secondary);" id="procModalDetails"></p>
+                </div>
+                
+                <h4 style="font-size: 14px; margin-bottom: 12px; color: var(--text-primary);">Approved Partner Bids comparison (CPU, RAM, SSD, Display, etc.):</h4>
+                <div class="supplier-comparison" id="procSupplierBidsGrid">
+                    <!-- Cards will be populated dynamically -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeProcureModal()">Cancel</button>
+                <button class="btn btn-success" onclick="issuePurchaseOrders()">Issue Purchase Orders (POs)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= 3. QA INSPECTION DIALOG MODAL ================= -->
+    <div class="modal-backdrop" id="qualityInspectModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">Perform Quality Inspection Check</h3>
+                <button class="modal-close" onclick="closeQualityInspectModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="qaModalInspectId">
+                <input type="hidden" id="qaModalInspectType">
+                
+                <div style="background-color: var(--bg-input); border: 1px solid var(--border-medium); padding: 12px; border-radius: var(--radius-md); margin-bottom: 16px;">
+                    <h4 style="font-size: 13px; color: var(--color-blue); margin-bottom: 4px;">Material Lot to Inspect:</h4>
+                    <div style="font-size: 12px; color: var(--text-secondary);" id="qaModalInspectDetails"></div>
+                </div>
+
+                <h4 style="font-size: 14px; margin-bottom: 10px;" id="qaInspectModalHeader">Required Inspections:</h4>
+                <div id="qaTestForms">
+                    <!-- Populated dynamically (standard tests or final product test benches) -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-danger" onclick="submitQaInspectionResult(false)">Reject Lot / Fail QC</button>
+                <button class="btn btn-success" onclick="submitQaInspectionResult(true)">Pass Quality Assurance</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications container -->
+    <div id="toast-container"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

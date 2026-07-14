@@ -1,0 +1,9 @@
+[
+    { "username": "admin", "role": "admin", "name": "System Administrator" },
+    { "username": "customer", "role": "customer", "name": "ABC Tech Customer" },
+    { "username": "estimator", "role": "estimator", "name": "Technical Cost Estimator" },
+    { "username": "procurement", "role": "procurement", "name": "Global Sourcing Lead" },
+    { "username": "supplier", "role": "supplier", "name": "External Supplier Partner" },
+    { "username": "mfg_ops", "role": "manufacturing", "name": "Production Floor Director" },
+    { "username": "qa_ops", "role": "quality", "name": "QA & Logistics Manager" }
+]
